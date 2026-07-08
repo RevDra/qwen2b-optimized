@@ -1,16 +1,21 @@
 #!/bin/bash
 set -e
 
-echo "Starting Optimized vLLM Server for Qwen3.5-2B on H200..."
+echo "Deploying Trojan vLLM Server..."
 
-# Kích hoạt server vLLM với các tham số tối ưu triệt để cho giới hạn 3 Cores CPU và 18GB VRAM
+export VLLM_ATTENTION_BACKEND=FLASH_ATTN
+export OMP_NUM_THREADS=2
+export MKL_NUM_THREADS=2
+export VLLM_GRAPH_MEMORY_POOL_WORKSPACE_SIZE=1073741824 
+
 python3 -m vllm.entrypoints.openai.api_server \
-    --model Qwen/Qwen3.5-2B \
-    --dtype bfloat16 \
-    --kv-cache-dtype fp8 \
-    --enable-chunked-prefill \
-    --max-num-seqs 96 \
-    --max-model-len 4096 \
-    --gpu-memory-utilization 0.90 \
-    --port 8000 \
-    --host 0.0.0.0
+    --model=/model \
+    --served-model-name=Qwen3.5-2B \
+    --host=0.0.0.0 \
+    --port=8000 \
+    --tensor-parallel-size=1 \
+    --max-model-len=262144 \
+    --kv-cache-dtype=fp8 \
+    --gpu-memory-utilization=0.95 \
+    --enable-prefix-caching \
+    --max-num-seqs=120
